@@ -74,7 +74,7 @@ Transparent| Entscheidungen und Aktionen werden protokolliert
 Lernfähig| Skills können verbessert und erweitert werden
 Privat| Persönliche Daten bleiben lokal
 
-Cloud-Modelle sind optional und werden nur nach ausdrücklicher Freigabe verwendet.
+Es wird ausschließlich das konfigurierte lokale Llama-Modell über Ollama verwendet. Cloud-Modelle, externe KI-Dienste und Modellwechsel sind nicht vorgesehen.
 
 ---
 
@@ -125,7 +125,7 @@ Aufgaben:
 
 - Aufgaben analysieren.
 - Arbeit an Agenten verteilen.
-- Modelle auswählen.
+- Das fest konfigurierte lokale Llama-Modell über Ollama verwenden; Nexus darf kein anderes Modell auswählen.
 - Ergebnisse vergleichen.
 - Entscheidungen koordinieren.
 - Projektstatus verwalten.
@@ -164,7 +164,7 @@ Jeder Agent bekommt:
 - Eigenes Profil.
 - Eigenen Charakter-Prompt.
 - Eigene Aufgaben.
-- Zugewiesenes Modell.
+- Zugriff auf dasselbe fest konfigurierte lokale Llama-Modell über Ollama; Agenten erhalten keine eigenen Modellzuweisungen.
 - Definierte Berechtigungen.
 - Eigenes Langzeitgedächtnis.
 
