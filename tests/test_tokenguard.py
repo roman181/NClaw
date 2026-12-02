@@ -147,3 +147,43 @@ def test_handoff_load_rejects_symlink_file(tmp_path):
     path.symlink_to(outside)
     with pytest.raises(ValueError, match="unavailable or unsafe"):
         store.load(handoff_id)
+
+@pytest.mark.parametrize(
+    "created_at",
+    [
+        "2026-11-28T12:00:00",
+        "2026-11-28",
+        None,
+        123,
+        "not-a-timestamp",
+    ],
+)
+def test_handoff_load_rejects_timestamps_without_valid_timezone(tmp_path, created_at):
+    store = HandoffStore(tmp_path / "nclaw")
+    path = store.create(
+        goal="task", model="llama3.2", estimated_tokens=10,
+        context_window=1000, usage_ratio=0.01,
+    )
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["created_at"] = created_at
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Invalid handoff timestamp"):
+        store.load(data["handoff_id"])
+
+
+@pytest.mark.parametrize(
+    "created_at",
+    ["2026-11-28T12:00:00+00:00", "2026-11-28T13:00:00+01:00"],
+)
+def test_handoff_load_accepts_explicit_timezone_offsets(tmp_path, created_at):
+    store = HandoffStore(tmp_path / "nclaw")
+    path = store.create(
+        goal="task", model="llama3.2", estimated_tokens=10,
+        context_window=1000, usage_ratio=0.01,
+    )
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["created_at"] = created_at
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    assert store.load(data["handoff_id"])["created_at"] == created_at
