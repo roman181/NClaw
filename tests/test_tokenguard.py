@@ -148,6 +148,8 @@ def test_handoff_load_rejects_symlink_file(tmp_path):
     with pytest.raises(ValueError, match="unavailable or unsafe"):
         store.load(handoff_id)
 
+
+
 @pytest.mark.parametrize(
     "created_at",
     [
