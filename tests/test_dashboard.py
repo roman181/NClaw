@@ -343,7 +343,7 @@ def test_agent_models_endpoint_lists_metadata_without_loading_models(monkeypatch
     monkeypatch.setattr(dashboard_server, "build_opener", lambda *handlers: Opener())
     result = dashboard_server.ollama_models()
     assert result["available"] is True
-    assert [model["name"] for model in result["models"]] == ["llama3:latest", "qwen2:latest"]
+    assert [model["name"] for model in result["models"]] == ["llama3:latest"]
     assert result["models"][0]["size"] == 1024
 
 
@@ -468,3 +468,42 @@ def test_dashboard_rejects_cross_origin_simple_post(tmp_path: Path, monkeypatch)
         server.server_close()
         worker.join(timeout=3)
 
+
+
+def test_inference_rejects_model_other_than_configured_local_llama(monkeypatch):
+    monkeypatch.setenv("MODEL_NAME", "llama3:latest")
+    monkeypatch.setattr(dashboard_server, "ollama_models", lambda: {
+        "available": True,
+        "models": [{"name": "llama3:latest"}],
+    })
+
+    class UnexpectedModel:
+        def __init__(self, **kwargs):
+            raise AssertionError("Inference must not initialize for a different model")
+
+    monkeypatch.setattr(dashboard_server, "LlamaModel", UnexpectedModel)
+    try:
+        dashboard_server.run_model_inference("qwen2:latest", "test")
+        raise AssertionError("A different model must be rejected")
+    except ValueError as error:
+        assert "configured local Llama model" in str(error)
+
+
+def test_inference_uses_only_configured_local_llama(monkeypatch):
+    monkeypatch.setenv("MODEL_NAME", "llama3:latest")
+    monkeypatch.setattr(dashboard_server, "ollama_models", lambda: {
+        "available": True,
+        "models": [{"name": "llama3:latest"}],
+    })
+    calls = []
+
+    class FakeModel:
+        def __init__(self, client, model):
+            calls.append(model)
+
+        def generate(self, prompt):
+            return "lokale Antwort"
+
+    monkeypatch.setattr(dashboard_server, "LlamaModel", FakeModel)
+    assert dashboard_server.run_model_inference("llama3:latest", "test") == "lokale Antwort"
+    assert calls == ["llama3:latest"]
