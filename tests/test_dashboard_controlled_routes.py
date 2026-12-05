@@ -5,6 +5,7 @@ import dashboard.server as dashboard_server
 
 
 def test_run_model_inference_uses_only_an_installed_model(monkeypatch):
+    monkeypatch.setenv("MODEL_NAME", "llama3.2:latest")
     monkeypatch.setattr(dashboard_server, "ollama_models", lambda: {
         "ok": True,
         "available": True,
