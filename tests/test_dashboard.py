@@ -337,6 +337,7 @@ def test_agent_models_endpoint_lists_metadata_without_loading_models(monkeypatch
             return Response()
 
     monkeypatch.setenv("OLLAMA_HOST", "http://127.0.0.1:11434")
+    monkeypatch.setenv("MODEL_NAME", "llama3:latest")
     monkeypatch.setattr(dashboard_server, "ollama_status", lambda: {
         "ok": True, "available": True, "endpoint": "127.0.0.1:11434",
     })
