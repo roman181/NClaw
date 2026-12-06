@@ -8,3 +8,5 @@ Das Dashboard darf ausschließlich das in `MODEL_NAME` konfigurierte lokale Llam
 - Die Modellinventur ist nur lesend; sie lädt oder startet kein Modell.
 
 Standardwert ohne explizite Konfiguration: `llama3.2`.
+
+Die Regressionstests unterscheiden zwei Fälle: Eine abweichende Modellkennung wird vor Initialisierung des Inferenzclients abgewiesen; das konfigurierte Modell wird ebenfalls abgewiesen, wenn es in der lokalen Ollama-Inventur fehlt.
