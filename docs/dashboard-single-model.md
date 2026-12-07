@@ -10,3 +10,5 @@ Das Dashboard darf ausschließlich das in `MODEL_NAME` konfigurierte lokale Llam
 Standardwert ohne explizite Konfiguration: `llama3.2`.
 
 Die Regressionstests unterscheiden zwei Fälle: Eine abweichende Modellkennung wird vor Initialisierung des Inferenzclients abgewiesen; das konfigurierte Modell wird ebenfalls abgewiesen, wenn es in der lokalen Ollama-Inventur fehlt.
+
+Die Konfiguration wird zusätzlich auf die Llama-Modellfamilie begrenzt. Ein anderes Modell (z. B. Qwen) wird bereits beim Lesen von `MODEL_NAME` abgewiesen, bevor Inventur oder Inferenz gestartet werden. Ein optionaler Registry-Namespace und ein Ollama-Tag bleiben zulässig.
