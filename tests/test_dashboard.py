@@ -508,3 +508,22 @@ def test_inference_uses_only_configured_local_llama(monkeypatch):
     monkeypatch.setattr(dashboard_server, "LlamaModel", FakeModel)
     assert dashboard_server.run_model_inference("llama3:latest", "test") == "lokale Antwort"
     assert calls == ["llama3:latest"]
+
+def test_dashboard_rejects_non_llama_model_configuration_before_inventory(monkeypatch):
+    monkeypatch.setenv("MODEL_NAME", "qwen2:latest")
+
+    def unexpected_inventory():
+        raise AssertionError("Invalid model configuration must be rejected first")
+
+    monkeypatch.setattr(dashboard_server, "ollama_models", unexpected_inventory)
+    try:
+        dashboard_server.run_model_inference("qwen2:latest", "test")
+        raise AssertionError("A non-Llama configuration must be rejected")
+    except ValueError as error:
+        assert "MODEL_NAME must identify one local Llama model" in str(error)
+
+
+def test_configured_llama_model_accepts_tag_and_namespace(monkeypatch):
+    monkeypatch.setenv("MODEL_NAME", "library/llama3.2:latest")
+    assert dashboard_server._configured_llama_model() == "library/llama3.2:latest"
+
