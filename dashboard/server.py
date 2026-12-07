@@ -10,6 +10,7 @@ import ipaddress
 import json
 import os
 import platform
+import re
 import shutil
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -87,10 +88,23 @@ def _execution_json(record) -> dict[str, object]:
     }
 
 
+def _configured_llama_model() -> str:
+    """Return the configured Llama model name or reject non-Llama configuration."""
+    configured = os.getenv("MODEL_NAME", "llama3.2").strip()
+    model_name = configured.rsplit("/", 1)[-1]
+    if not re.fullmatch(
+        r"llama(?:[0-9][A-Za-z0-9._-]*|-[A-Za-z0-9._-]+)(?::[A-Za-z0-9._-]+)?",
+        model_name,
+        re.IGNORECASE,
+    ):
+        raise ValueError("MODEL_NAME must identify one local Llama model")
+    return configured
+
+
 def run_model_inference(model: str, prompt: str) -> str:
     """Run inference only with the single locally configured Ollama model."""
-    configured_model = os.getenv("MODEL_NAME", "llama3.2").strip()
-    if not configured_model or model != configured_model:
+    configured_model = _configured_llama_model()
+    if model != configured_model:
         raise ValueError("Only the configured local Llama model is permitted")
     if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 16_000:
         raise ValueError("Prompt must contain 1 to 16000 characters")
@@ -191,8 +205,8 @@ def ollama_models() -> dict[str, object]:
             payload = json.loads(response.read(32_768))
         raw_models = payload.get("models", []) if isinstance(payload, dict) else []
         models = []
-        configured_model = os.getenv("MODEL_NAME", "llama3.2").strip()
-        if configured_model and isinstance(raw_models, list):
+        configured_model = _configured_llama_model()
+        if isinstance(raw_models, list):
             for item in raw_models[:50]:
                 if not isinstance(item, dict) or item.get("name") != configured_model:
                     continue
