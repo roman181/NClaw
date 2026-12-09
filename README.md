@@ -12,7 +12,7 @@
 
 NClaw ist ein autonomes, local-first KI-Agenten-Framework, das aus einem einfachen Chat einen proaktiven digitalen Mitarbeiter macht.
 
-NClaw verbindet lokale KI-Modelle, autonome Agenten, Skills, eine lokale Wissensbibliothek und kontrollierte Systemwerkzeuge zu einem modularen AI Office.
+NClaw verbindet das fest konfigurierte lokale Llama-Modell über Ollama, autonome Agenten, Skills, eine lokale Wissensbibliothek und kontrollierte Systemwerkzeuge zu einem modularen AI Office.
 
 Die Steuerung erfolgt über eine zentrale Benutzeroberfläche und optional über Telegram.
 
@@ -53,7 +53,7 @@ Anstatt nur auf Fragen zu antworten, soll NClaw:
 - Dateien analysieren und organisieren.
 - GitHub-Repositories untersuchen.
 - Neue Skills erstellen und verbessern.
-- Lokale KI-Modelle koordinieren.
+- Das fest konfigurierte lokale Llama-Modell über Ollama verwenden.
 - Fehler erkennen und melden.
 - Langfristig aus freigegebenen Erfahrungen lernen.
 - Aufgaben im Hintergrund überwachen.
@@ -66,7 +66,7 @@ Das Ziel: Ein persönlicher digitaler Mitarbeiter, der lokal auf eigener Hardwar
 ⚙️ 2. Kernprinzipien
 
 Prinzip| Beschreibung
-Local-first| Lokale KI-Modelle als Standard
+Local-first| Ein fest konfiguriertes lokales Llama-Modell über Ollama
 Autonom| Selbstständige Planung und Ausführung
 Kontrolliert| Kritische Aktionen benötigen Freigabe
 Modular| Agenten und Skills sind austauschbar
