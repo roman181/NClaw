@@ -12,7 +12,7 @@
 
 NClaw ist ein autonomes, local-first KI-Agenten-Framework, das aus einem einfachen Chat einen proaktiven digitalen Mitarbeiter macht.
 
-NClaw verbindet lokale KI-Modelle, autonome Agenten, Skills, eine lokale Wissensbibliothek und kontrollierte Systemwerkzeuge zu einem modularen AI Office.
+NClaw verbindet das fest konfigurierte lokale Llama-Modell über Ollama, autonome Agenten, Skills, eine lokale Wissensbibliothek und kontrollierte Systemwerkzeuge zu einem modularen AI Office.
 
 Die Steuerung erfolgt über eine zentrale Benutzeroberfläche und optional über Telegram.
 
@@ -53,7 +53,7 @@ Anstatt nur auf Fragen zu antworten, soll NClaw:
 - Dateien analysieren und organisieren.
 - GitHub-Repositories untersuchen.
 - Neue Skills erstellen und verbessern.
-- Lokale KI-Modelle koordinieren.
+- Das fest konfigurierte lokale Llama-Modell über Ollama verwenden.
 - Fehler erkennen und melden.
 - Langfristig aus freigegebenen Erfahrungen lernen.
 - Aufgaben im Hintergrund überwachen.
@@ -66,7 +66,7 @@ Das Ziel: Ein persönlicher digitaler Mitarbeiter, der lokal auf eigener Hardwar
 ⚙️ 2. Kernprinzipien
 
 Prinzip| Beschreibung
-Local-first| Lokale KI-Modelle als Standard
+Local-first| Ein fest konfiguriertes lokales Llama-Modell über Ollama
 Autonom| Selbstständige Planung und Ausführung
 Kontrolliert| Kritische Aktionen benötigen Freigabe
 Modular| Agenten und Skills sind austauschbar
@@ -74,7 +74,7 @@ Transparent| Entscheidungen und Aktionen werden protokolliert
 Lernfähig| Skills können verbessert und erweitert werden
 Privat| Persönliche Daten bleiben lokal
 
-Cloud-Modelle sind optional und werden nur nach ausdrücklicher Freigabe verwendet.
+Es wird ausschließlich das konfigurierte lokale Llama-Modell über Ollama verwendet. Cloud-Modelle, externe KI-Dienste und Modellwechsel sind nicht vorgesehen.
 
 ---
 
@@ -125,7 +125,7 @@ Aufgaben:
 
 - Aufgaben analysieren.
 - Arbeit an Agenten verteilen.
-- Modelle auswählen.
+- Das fest konfigurierte lokale Llama-Modell über Ollama verwenden; Nexus darf kein anderes Modell auswählen.
 - Ergebnisse vergleichen.
 - Entscheidungen koordinieren.
 - Projektstatus verwalten.
@@ -164,7 +164,7 @@ Jeder Agent bekommt:
 - Eigenes Profil.
 - Eigenen Charakter-Prompt.
 - Eigene Aufgaben.
-- Zugewiesenes Modell.
+- Zugriff auf dasselbe fest konfigurierte lokale Llama-Modell über Ollama; Agenten erhalten keine eigenen Modellzuweisungen.
 - Definierte Berechtigungen.
 - Eigenes Langzeitgedächtnis.
 
@@ -1046,7 +1046,7 @@ Die API-Endpunkte sind `GET /api/approvals`, `POST /api/agent-actions/propose`, 
 
 ### Modell-Inferenz (separat)
 
-Im Bereich **Agenten** kann ein installiertes Ollama-Modell ausgewählt und mit einem Prompt ausdrücklich gestartet werden. Der Server prüft, dass das Modell in der lokalen Ollama-Inventarliste steht, und verwendet den begrenzten `OllamaClient`. Diese Inferenz startet keine Agentenaktion, konsumiert keine Freigabe und gewährt dem Modell keine Werkzeugrechte. Ein Modelltext führt niemals automatisch zu einer Aktion.
+Im Bereich **Agenten** kann ausschließlich das in `MODEL_NAME` konfigurierte lokale Llama-Modell über Ollama mit einem Prompt ausdrücklich gestartet werden. Das Dashboard zeigt höchstens dieses Modell, sofern es lokal installiert ist; andere Modellkennungen werden vor Initialisierung des Inferenzclients abgewiesen. Diese Inferenz startet keine Agentenaktion, konsumiert keine Freigabe und gewährt dem Modell keine Werkzeugrechte. Ein Modelltext führt niemals automatisch zu einer Aktion.
 
 ### Tests und Statusgrenzen
 
