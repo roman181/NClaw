@@ -337,13 +337,14 @@ def test_agent_models_endpoint_lists_metadata_without_loading_models(monkeypatch
             return Response()
 
     monkeypatch.setenv("OLLAMA_HOST", "http://127.0.0.1:11434")
+    monkeypatch.setenv("MODEL_NAME", "llama3:latest")
     monkeypatch.setattr(dashboard_server, "ollama_status", lambda: {
         "ok": True, "available": True, "endpoint": "127.0.0.1:11434",
     })
     monkeypatch.setattr(dashboard_server, "build_opener", lambda *handlers: Opener())
     result = dashboard_server.ollama_models()
     assert result["available"] is True
-    assert [model["name"] for model in result["models"]] == ["llama3:latest", "qwen2:latest"]
+    assert [model["name"] for model in result["models"]] == ["llama3:latest"]
     assert result["models"][0]["size"] == 1024
 
 
@@ -467,4 +468,62 @@ def test_dashboard_rejects_cross_origin_simple_post(tmp_path: Path, monkeypatch)
         server.shutdown()
         server.server_close()
         worker.join(timeout=3)
+
+
+
+def test_inference_rejects_model_other_than_configured_local_llama(monkeypatch):
+    monkeypatch.setenv("MODEL_NAME", "llama3:latest")
+    monkeypatch.setattr(dashboard_server, "ollama_models", lambda: {
+        "available": True,
+        "models": [{"name": "llama3:latest"}],
+    })
+
+    class UnexpectedModel:
+        def __init__(self, **kwargs):
+            raise AssertionError("Inference must not initialize for a different model")
+
+    monkeypatch.setattr(dashboard_server, "LlamaModel", UnexpectedModel)
+    try:
+        dashboard_server.run_model_inference("qwen2:latest", "test")
+        raise AssertionError("A different model must be rejected")
+    except ValueError as error:
+        assert "configured local Llama model" in str(error)
+
+
+def test_inference_uses_only_configured_local_llama(monkeypatch):
+    monkeypatch.setenv("MODEL_NAME", "llama3:latest")
+    monkeypatch.setattr(dashboard_server, "ollama_models", lambda: {
+        "available": True,
+        "models": [{"name": "llama3:latest"}],
+    })
+    calls = []
+
+    class FakeModel:
+        def __init__(self, client, model):
+            calls.append(model)
+
+        def generate(self, prompt):
+            return "lokale Antwort"
+
+    monkeypatch.setattr(dashboard_server, "LlamaModel", FakeModel)
+    assert dashboard_server.run_model_inference("llama3:latest", "test") == "lokale Antwort"
+    assert calls == ["llama3:latest"]
+
+def test_dashboard_rejects_non_llama_model_configuration_before_inventory(monkeypatch):
+    monkeypatch.setenv("MODEL_NAME", "qwen2:latest")
+
+    def unexpected_inventory():
+        raise AssertionError("Invalid model configuration must be rejected first")
+
+    monkeypatch.setattr(dashboard_server, "ollama_models", unexpected_inventory)
+    try:
+        dashboard_server.run_model_inference("qwen2:latest", "test")
+        raise AssertionError("A non-Llama configuration must be rejected")
+    except ValueError as error:
+        assert "MODEL_NAME must identify one local Llama model" in str(error)
+
+
+def test_configured_llama_model_accepts_tag_and_namespace(monkeypatch):
+    monkeypatch.setenv("MODEL_NAME", "library/llama3.2:latest")
+    assert dashboard_server._configured_llama_model() == "library/llama3.2:latest"
 

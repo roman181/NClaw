@@ -1046,7 +1046,7 @@ Die API-Endpunkte sind `GET /api/approvals`, `POST /api/agent-actions/propose`, 
 
 ### Modell-Inferenz (separat)
 
-Im Bereich **Agenten** kann ein installiertes Ollama-Modell ausgewählt und mit einem Prompt ausdrücklich gestartet werden. Der Server prüft, dass das Modell in der lokalen Ollama-Inventarliste steht, und verwendet den begrenzten `OllamaClient`. Diese Inferenz startet keine Agentenaktion, konsumiert keine Freigabe und gewährt dem Modell keine Werkzeugrechte. Ein Modelltext führt niemals automatisch zu einer Aktion.
+Im Bereich **Agenten** wird ausschließlich das in `MODEL_NAME` konfigurierte lokale Llama-Modell angezeigt. Ein anderes installiertes Ollama-Modell kann weder ausgewählt noch für die Inferenz angefordert werden. Der Server prüft die Modellfamilie und die lokale Verfügbarkeit und verwendet den begrenzten `OllamaClient`. Diese Inferenz startet keine Agentenaktion, konsumiert keine Freigabe und gewährt dem Modell keine Werkzeugrechte. Ein Modelltext führt niemals automatisch zu einer Aktion.
 
 ### Tests und Statusgrenzen
 

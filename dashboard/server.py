@@ -10,6 +10,7 @@ import ipaddress
 import json
 import os
 import platform
+import re
 import shutil
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -87,10 +88,24 @@ def _execution_json(record) -> dict[str, object]:
     }
 
 
+def _configured_llama_model() -> str:
+    """Return the configured Llama model name or reject non-Llama configuration."""
+    configured = os.getenv("MODEL_NAME", "llama3.2").strip()
+    model_name = configured.rsplit("/", 1)[-1]
+    if not re.fullmatch(
+        r"llama(?:[0-9][A-Za-z0-9._-]*|-[A-Za-z0-9._-]+)(?::[A-Za-z0-9._-]+)?",
+        model_name,
+        re.IGNORECASE,
+    ):
+        raise ValueError("MODEL_NAME must identify one local Llama model")
+    return configured
+
+
 def run_model_inference(model: str, prompt: str) -> str:
-    """Run one explicit inference using an installed local Ollama model."""
-    if not isinstance(model, str) or not model.strip() or len(model) > 120:
-        raise ValueError("A valid installed model name is required")
+    """Run inference only with the single locally configured Ollama model."""
+    configured_model = _configured_llama_model()
+    if model != configured_model:
+        raise ValueError("Only the configured local Llama model is permitted")
     if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 16_000:
         raise ValueError("Prompt must contain 1 to 16000 characters")
     inventory = ollama_models()
@@ -98,9 +113,9 @@ def run_model_inference(model: str, prompt: str) -> str:
         item["name"] for item in inventory.get("models", [])
         if isinstance(item, dict) and isinstance(item.get("name"), str)
     }
-    if not inventory.get("available") or model not in installed:
-        raise ValueError("Selected model is not available in the local Ollama inventory")
-    return LlamaModel(client=OllamaClient(timeout=60), model=model).generate(prompt)
+    if not inventory.get("available") or configured_model not in installed:
+        raise ValueError("Configured local Llama model is not available in Ollama")
+    return LlamaModel(client=OllamaClient(timeout=60), model=configured_model).generate(prompt)
 
 
 class _NoRedirect(HTTPRedirectHandler):
@@ -190,15 +205,17 @@ def ollama_models() -> dict[str, object]:
             payload = json.loads(response.read(32_768))
         raw_models = payload.get("models", []) if isinstance(payload, dict) else []
         models = []
+        configured_model = _configured_llama_model()
         if isinstance(raw_models, list):
             for item in raw_models[:50]:
-                if not isinstance(item, dict) or not isinstance(item.get("name"), str):
+                if not isinstance(item, dict) or item.get("name") != configured_model:
                     continue
                 models.append({
-                    "name": item["name"][:160],
+                    "name": configured_model,
                     "size": item.get("size") if isinstance(item.get("size"), int) else None,
                     "modified_at": item.get("modified_at") if isinstance(item.get("modified_at"), str) else None,
                 })
+                break
         return {"ok": True, "available": True, "models": models, "endpoint": status.get("endpoint")}
     except (HTTPError, URLError, TimeoutError, OSError, ValueError, json.JSONDecodeError):
         return {"ok": True, "available": True, "models": [], "error": "Modellliste momentan nicht lesbar", "endpoint": status.get("endpoint")}
