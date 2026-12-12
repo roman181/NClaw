@@ -11,3 +11,7 @@ Lokale TokenGuard-Handoffs verwenden Schema-Version 1. `HandoffStore.load(handof
 - Handoffs bleiben lokal; es gibt keine Modellumschaltung oder automatische Wiederaufnahme.
 
 Das Schema ist bewusst strikt: Eine zukünftige inkompatible Änderung benötigt eine neue Schema-Version und eine explizite Migration. Laden ist nur eine lesende Validierung und ersetzt keine Nutzerfreigabe zur Fortsetzung.
+
+## Begrenzte Übersicht
+
+`HandoffStore.list_recent(limit=20)` liefert höchstens 100 kompakte Einträge für eine spätere lokale Dashboard-Ansicht. Jeder Dateiname wird gegen das UUID-Hex-Schema geprüft und jeder Datensatz erneut über `load()` validiert. Ungültige Dateien erscheinen nur mit ID und `validation_status=invalid`; ihre Inhalte werden nicht ausgegeben. Die Methode ist rein lesend und setzt keine Aufgabe fort. Fehlende Handoff-Verzeichnisse ergeben eine leere Liste; unsichere Verzeichnisse werden abgewiesen.
