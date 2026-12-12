@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import stat
 import uuid
 from datetime import datetime, timezone
@@ -158,3 +159,55 @@ class HandoffStore:
         except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
             raise ValueError("Malformed handoff JSON") from exc
         return self._validate(payload, normalized_id)
+
+
+    def list_recent(self, limit: int = 20) -> list[dict[str, Any]]:
+        """List bounded handoff summaries; invalid files are reported, never resumed."""
+        if type(limit) is not int or not 1 <= limit <= 100:
+            raise ValueError("Handoff list limit must be an integer from 1 to 100")
+
+        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+        directory_flags = flags | getattr(os, "O_DIRECTORY", 0)
+        metadata_fd = handoffs_fd = None
+        try:
+            metadata_fd = os.open(self.root / "metadata", directory_flags)
+            handoffs_fd = os.open("handoffs", directory_flags, dir_fd=metadata_fd)
+            names = os.listdir(handoffs_fd)
+        except FileNotFoundError:
+            return []
+        except OSError as exc:
+            raise ValueError("Handoff directory is unavailable or unsafe") from exc
+        finally:
+            for fd in (handoffs_fd, metadata_fd):
+                if fd is not None:
+                    os.close(fd)
+
+        records: list[dict[str, Any]] = []
+        for name in names:
+            match = re.fullmatch(r"handoff-([0-9a-f]{32})\\.json", name)
+            if match is None:
+                continue
+            handoff_id = match.group(1)
+            try:
+                payload = self.load(handoff_id)
+            except ValueError:
+                records.append({
+                    "handoff_id": handoff_id,
+                    "validation_status": "invalid",
+                    "created_at": "",
+                })
+                continue
+            records.append({
+                "handoff_id": handoff_id,
+                "validation_status": "valid",
+                "created_at": payload["created_at"],
+                "goal": payload["goal"],
+                "model": payload["model"],
+                "status": payload["status"],
+            })
+
+        records.sort(
+            key=lambda item: (item["created_at"], item["handoff_id"]),
+            reverse=True,
+        )
+        return records[:limit]
