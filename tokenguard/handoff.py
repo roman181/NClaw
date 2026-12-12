@@ -184,7 +184,7 @@ class HandoffStore:
 
         records: list[dict[str, Any]] = []
         for name in names:
-            match = re.fullmatch(r"handoff-([0-9a-f]{32})\\.json", name)
+            match = re.fullmatch(r"handoff-([0-9a-f]{32})\.json", name)
             if match is None:
                 continue
             handoff_id = match.group(1)
