@@ -15,6 +15,7 @@ class HandoffStore:
     """Store version-1 handoffs locally; loading never resumes execution."""
 
     MAX_HANDOFF_BYTES = 64 * 1024
+    MAX_HANDOFF_SCAN = 1000
     _FIELDS: ClassVar[frozenset[str]] = frozenset({
         "schema_version", "handoff_id", "created_at", "project", "model",
         "goal", "estimated_tokens", "context_window", "usage_ratio",
@@ -181,6 +182,9 @@ class HandoffStore:
             for fd in (handoffs_fd, metadata_fd):
                 if fd is not None:
                     os.close(fd)
+
+        if len(names) > self.MAX_HANDOFF_SCAN:
+            raise ValueError("Handoff directory contains too many entries to scan safely")
 
         records: list[dict[str, Any]] = []
         for name in names:
