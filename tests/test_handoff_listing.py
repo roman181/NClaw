@@ -72,3 +72,18 @@ def test_list_recent_rejects_invalid_limit(tmp_path, limit):
 def test_list_recent_returns_empty_when_directory_is_missing(tmp_path):
     store = HandoffStore(tmp_path / "nclaw")
     assert store.list_recent() == []
+
+
+def test_list_recent_rejects_oversized_directory_before_reading_files(
+    tmp_path, monkeypatch
+):
+    store = HandoffStore(tmp_path / "nclaw")
+    store.directory.mkdir(parents=True)
+    names = [
+        f"handoff-{index:032x}.json"
+        for index in range(store.MAX_HANDOFF_SCAN + 1)
+    ]
+    monkeypatch.setattr("tokenguard.handoff.os.listdir", lambda _fd: names)
+
+    with pytest.raises(ValueError, match="too many entries"):
+        store.list_recent()
