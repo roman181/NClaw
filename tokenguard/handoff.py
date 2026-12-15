@@ -173,7 +173,14 @@ class HandoffStore:
         try:
             metadata_fd = os.open(self.root / "metadata", directory_flags)
             handoffs_fd = os.open("handoffs", directory_flags, dir_fd=metadata_fd)
-            names = os.listdir(handoffs_fd)
+            names: list[str] = []
+            with os.scandir(handoffs_fd) as entries:
+                for entry in entries:
+                    if len(names) >= self.MAX_HANDOFF_SCAN:
+                        raise ValueError(
+                            "Handoff directory contains too many entries to scan safely"
+                        )
+                    names.append(entry.name)
         except FileNotFoundError:
             return []
         except OSError as exc:
@@ -182,9 +189,6 @@ class HandoffStore:
             for fd in (handoffs_fd, metadata_fd):
                 if fd is not None:
                     os.close(fd)
-
-        if len(names) > self.MAX_HANDOFF_SCAN:
-            raise ValueError("Handoff directory contains too many entries to scan safely")
 
         records: list[dict[str, Any]] = []
         for name in names:
