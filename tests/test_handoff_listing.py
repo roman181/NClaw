@@ -86,3 +86,19 @@ def test_list_recent_stops_after_scan_limit_without_loading_files(tmp_path, monk
     monkeypatch.setattr(store, "load", unexpected_load)
     with pytest.raises(ValueError, match="too many entries"):
         store.list_recent()
+
+
+def test_store_rejects_symlinked_data_root(tmp_path):
+    real_root = tmp_path / "real-nclaw"
+    real_root.mkdir()
+    linked_root = tmp_path / "linked-nclaw"
+    linked_root.symlink_to(real_root, target_is_directory=True)
+
+    with pytest.raises(ValueError, match="local data root"):
+        HandoffStore(linked_root)
+
+
+def test_store_accepts_regular_data_root(tmp_path):
+    root = tmp_path / "nclaw"
+    store = HandoffStore(root)
+    assert store.root == root.resolve()
