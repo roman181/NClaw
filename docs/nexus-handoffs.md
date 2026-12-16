@@ -15,3 +15,9 @@ Das Schema ist bewusst strikt: Eine zukünftige inkompatible Änderung benötigt
 ## Begrenzte Übersicht
 
 `HandoffStore.list_recent(limit=20)` liefert höchstens 100 kompakte Einträge für eine spätere lokale Dashboard-Ansicht. Zum Schutz vor Ressourcenerschöpfung zählt die Methode Verzeichniseinträge inkrementell und bricht beim 1.001. Eintrag ab; sie materialisiert keine unbegrenzt große Namensliste und öffnet vorher keine Handoff-Dateien. Jeder Dateiname wird gegen das UUID-Hex-Schema geprüft und jeder Datensatz erneut über `load()` validiert. Ungültige Dateien erscheinen nur mit ID und `validation_status=invalid`; ihre Inhalte werden nicht ausgegeben. Die Methode ist rein lesend und setzt keine Aufgabe fort. Fehlende Handoff-Verzeichnisse ergeben eine leere Liste; unsichere Verzeichnisse werden abgewiesen.
+
+## Lokale Datenwurzel
+
+Beim Erzeugen eines `HandoffStore` wird der konfigurierte letzte Pfadbestandteil geprüft: Ist die Datenwurzel selbst ein symbolischer Link, wird die Initialisierung mit `ValueError` abgewiesen, bevor Handoff-Dateien gelesen oder geschrieben werden. Dadurch kann eine versehentlich als Link konfigurierte Datenwurzel nicht unbemerkt auf ein anderes Verzeichnis umleiten.
+
+Die Prüfung betrifft nur den konfigurierten Wurzelpfad selbst. Symlink-Komponenten in übergeordneten Android-/Termux-Speicherpfaden bleiben möglich; der kanonische Pfad wird anschließend aufgelöst. Die bestehenden Prüfungen für `metadata/` und `metadata/handoffs/` bleiben zusätzlich aktiv.
