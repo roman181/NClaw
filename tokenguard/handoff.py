@@ -23,7 +23,10 @@ class HandoffStore:
     })
 
     def __init__(self, sandbox_root: str | Path) -> None:
-        self.root = Path(sandbox_root).expanduser().resolve()
+        configured_root = Path(sandbox_root).expanduser()
+        if configured_root.is_symlink():
+            raise ValueError("Unsafe local data root: symbolic links are not allowed")
+        self.root = configured_root.resolve()
         self.directory = self.root / "metadata" / "handoffs"
 
     def create(self, *, goal: str, model: str, estimated_tokens: int,
