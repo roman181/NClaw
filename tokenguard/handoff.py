@@ -67,7 +67,7 @@ class HandoffStore:
             descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
             with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
                 json.dump(payload, stream, ensure_ascii=False, indent=2)
-                stream.write("\n")
+                stream.write("\\n")
             temporary.replace(target)
         finally:
             if temporary.exists():
@@ -164,9 +164,8 @@ class HandoffStore:
             raise ValueError("Malformed handoff JSON") from exc
         return self._validate(payload, normalized_id)
 
-
     def list_recent(self, limit: int = 20) -> list[dict[str, Any]]:
-        """List bounded handoff summaries; invalid files are reported, never resumed."""
+        """List bounded, privacy-minimized summaries; never resumes execution."""
         if type(limit) is not int or not 1 <= limit <= 100:
             raise ValueError("Handoff list limit must be an integer from 1 to 100")
 
@@ -195,7 +194,7 @@ class HandoffStore:
 
         records: list[dict[str, Any]] = []
         for name in names:
-            match = re.fullmatch(r"handoff-([0-9a-f]{32})\.json", name)
+            match = re.fullmatch(r"handoff-([0-9a-f]{32})\\.json", name)
             if match is None:
                 continue
             handoff_id = match.group(1)
@@ -212,7 +211,6 @@ class HandoffStore:
                 "handoff_id": handoff_id,
                 "validation_status": "valid",
                 "created_at": payload["created_at"],
-                "goal": payload["goal"],
                 "model": payload["model"],
                 "status": payload["status"],
             })
