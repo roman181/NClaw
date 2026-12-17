@@ -27,6 +27,11 @@ def test_list_recent_returns_valid_summaries_only(tmp_path):
     assert ids == {first, second}
     assert all(item["validation_status"] == "valid" for item in records)
     assert all(item["status"] == "waiting_for_manual_resume" for item in records)
+    assert all("goal" not in item for item in records)
+    assert all("model" in item for item in records)
+    assert all(set(item) == {
+        "handoff_id", "validation_status", "created_at", "model", "status"
+    } for item in records)
 
 
 def test_list_recent_reports_invalid_file_without_exposing_content(tmp_path):
