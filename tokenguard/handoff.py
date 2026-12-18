@@ -215,8 +215,14 @@ class HandoffStore:
                 "status": payload["status"],
             })
 
-        records.sort(
-            key=lambda item: (item["created_at"], item["handoff_id"]),
-            reverse=True,
-        )
+        def chronological_key(item: dict[str, Any]) -> tuple[datetime, str]:
+            try:
+                created_at = datetime.fromisoformat(item["created_at"]).astimezone(
+                    timezone.utc
+                )
+            except (TypeError, ValueError):
+                created_at = datetime.min.replace(tzinfo=timezone.utc)
+            return created_at, item["handoff_id"]
+
+        records.sort(key=chronological_key, reverse=True)
         return records[:limit]
