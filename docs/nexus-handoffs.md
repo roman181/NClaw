@@ -21,3 +21,6 @@ Das Schema ist bewusst strikt: Eine zukünftige inkompatible Änderung benötigt
 Beim Erzeugen eines `HandoffStore` wird der konfigurierte letzte Pfadbestandteil geprüft: Ist die Datenwurzel selbst ein symbolischer Link, wird die Initialisierung mit `ValueError` abgewiesen, bevor Handoff-Dateien gelesen oder geschrieben werden. Dadurch kann eine versehentlich als Link konfigurierte Datenwurzel nicht unbemerkt auf ein anderes Verzeichnis umleiten.
 
 Die Prüfung betrifft nur den konfigurierten Wurzelpfad selbst. Symlink-Komponenten in übergeordneten Android-/Termux-Speicherpfaden bleiben möglich; der kanonische Pfad wird anschließend aufgelöst. Die bestehenden Prüfungen für `metadata/` und `metadata/handoffs/` bleiben zusätzlich aktiv.
+
+
+Die Sortierung normalisiert gültige ISO-8601-Zeitstempel vor dem Vergleich nach UTC. Damit bleibt die Reihenfolge auch dann chronologisch korrekt, wenn importierte oder ältere Datensätze unterschiedliche, aber gültige UTC-Offsets enthalten. Ungültige Handoffs ohne validierten Zeitstempel bleiben am Ende der Liste.
