@@ -107,3 +107,23 @@ def test_store_accepts_regular_data_root(tmp_path):
     root = tmp_path / "nclaw"
     store = HandoffStore(root)
     assert store.root == root.resolve()
+
+
+def test_list_recent_sorts_timestamps_by_absolute_time(tmp_path):
+    store = HandoffStore(tmp_path / "nclaw")
+    earlier = _create(store, "earlier")
+    later = _create(store, "later")
+
+    earlier_path = store.directory / f"handoff-{earlier}.json"
+    later_path = store.directory / f"handoff-{later}.json"
+    earlier_payload = json.loads(earlier_path.read_text(encoding="utf-8"))
+    later_payload = json.loads(later_path.read_text(encoding="utf-8"))
+
+    # 10:00 at UTC+02:00 is 08:00 UTC; 08:30 UTC is later.
+    earlier_payload["created_at"] = "2026-12-18T10:00:00+02:00"
+    later_payload["created_at"] = "2026-12-18T08:30:00+00:00"
+    earlier_path.write_text(json.dumps(earlier_payload), encoding="utf-8")
+    later_path.write_text(json.dumps(later_payload), encoding="utf-8")
+
+    records = store.list_recent()
+    assert [item["handoff_id"] for item in records] == [later, earlier]
