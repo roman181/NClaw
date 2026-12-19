@@ -1,0 +1,31 @@
+# Nexus-Handoffs: Validierung
+
+Lokale TokenGuard-Handoffs verwenden Schema-Version 1. `HandoffStore.load(handoff_id)` liest einen Datensatz ausschließlich anhand seiner UUID-Hex-ID und validiert ihn, ohne eine Aufgabe fortzusetzen oder einen Agenten zu starten.
+
+- Unbekannte Schema-Versionen und zusätzliche oder fehlende Felder werden abgewiesen.
+- Doppelte JSON-Schlüssel, ungültige UTF-8-Daten und beschädigtes JSON werden abgewiesen.
+- Dateien müssen reguläre Dateien sein und dürfen 64 KiB nicht überschreiten.
+- Symlink-Dateien werden mit `O_NOFOLLOW` (sofern verfügbar) abgewiesen.
+- Pflichtfelder, Typen, Tokenmetriken, Status und Notizen werden geprüft.
+- `created_at` muss eine ISO-8601-Zeitzonenangabe enthalten; naive lokale Zeitstempel werden abgewiesen, damit Zeitpunkte auf Android/Termux und Linux eindeutig bleiben.
+- Handoffs bleiben lokal; es gibt keine Modellumschaltung oder automatische Wiederaufnahme.
+
+Das Schema ist bewusst strikt: Eine zukünftige inkompatible Änderung benötigt eine neue Schema-Version und eine explizite Migration. Laden ist nur eine lesende Validierung und ersetzt keine Nutzerfreigabe zur Fortsetzung.
+
+## Begrenzte Übersicht
+
+`HandoffStore.list_recent(limit=20)` liefert höchstens 100 kompakte Einträge für eine spätere lokale Dashboard-Ansicht. Zum Schutz vor Ressourcenerschöpfung zählt die Methode Verzeichniseinträge inkrementell und bricht beim 1.001. Eintrag ab; sie materialisiert keine unbegrenzt große Namensliste und öffnet vorher keine Handoff-Dateien. Jeder Dateiname wird gegen das UUID-Hex-Schema geprüft und jeder Datensatz erneut über `load()` validiert. Ungültige Dateien erscheinen nur mit ID und `validation_status=invalid`; ihre Inhalte werden nicht ausgegeben. Gültige Übersichten enthalten nur ID, Validierungsstatus, Zeitstempel, Modellkennung und Status. Das möglicherweise sensible Aufgabenfeld `goal` wird bewusst nicht in die Übersicht kopiert; bei Bedarf bleibt es ausschließlich im einzeln validierten Quelldatensatz. Die Methode ist rein lesend und setzt keine Aufgabe fort. Fehlende Handoff-Verzeichnisse ergeben eine leere Liste; unsichere Verzeichnisse werden abgewiesen.
+
+## Lokale Datenwurzel
+
+Beim Erzeugen eines `HandoffStore` wird der konfigurierte letzte Pfadbestandteil geprüft: Ist die Datenwurzel selbst ein symbolischer Link, wird die Initialisierung mit `ValueError` abgewiesen, bevor Handoff-Dateien gelesen oder geschrieben werden. Dadurch kann eine versehentlich als Link konfigurierte Datenwurzel nicht unbemerkt auf ein anderes Verzeichnis umleiten.
+
+Die Prüfung betrifft nur den konfigurierten Wurzelpfad selbst. Symlink-Komponenten in übergeordneten Android-/Termux-Speicherpfaden bleiben möglich; der kanonische Pfad wird anschließend aufgelöst. Die bestehenden Prüfungen für `metadata/` und `metadata/handoffs/` bleiben zusätzlich aktiv.
+
+
+Die Sortierung normalisiert gültige ISO-8601-Zeitstempel vor dem Vergleich nach UTC. Damit bleibt die Reihenfolge auch dann chronologisch korrekt, wenn importierte oder ältere Datensätze unterschiedliche, aber gültige UTC-Offsets enthalten. Ungültige Handoffs ohne validierten Zeitstempel bleiben am Ende der Liste.
+
+
+## Python-Kompatibilität der UTC-Sortierung
+
+Die Sortierung verwendet bewusst `datetime.timezone.utc` statt `datetime.UTC`: Der Alias `datetime.UTC` steht erst ab Python 3.11 zur Verfügung. Die gezielten Ruff-Ausnahmen `UP017` an den beiden UTC-Verwendungen halten die Implementierung mit dem unterstützten Python 3.10 kompatibel; die Zeitzonen-Normalisierung bleibt unverändert.
