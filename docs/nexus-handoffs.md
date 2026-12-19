@@ -24,3 +24,8 @@ Die Prüfung betrifft nur den konfigurierten Wurzelpfad selbst. Symlink-Komponen
 
 
 Die Sortierung normalisiert gültige ISO-8601-Zeitstempel vor dem Vergleich nach UTC. Damit bleibt die Reihenfolge auch dann chronologisch korrekt, wenn importierte oder ältere Datensätze unterschiedliche, aber gültige UTC-Offsets enthalten. Ungültige Handoffs ohne validierten Zeitstempel bleiben am Ende der Liste.
+
+
+## Python-Kompatibilität der UTC-Sortierung
+
+Die Sortierung verwendet bewusst `datetime.timezone.utc` statt `datetime.UTC`: Der Alias `datetime.UTC` steht erst ab Python 3.11 zur Verfügung. Die gezielten Ruff-Ausnahmen `UP017` an den beiden UTC-Verwendungen halten die Implementierung mit dem unterstützten Python 3.10 kompatibel; die Zeitzonen-Normalisierung bleibt unverändert.
