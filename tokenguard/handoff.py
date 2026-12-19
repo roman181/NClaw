@@ -218,10 +218,10 @@ class HandoffStore:
         def chronological_key(item: dict[str, Any]) -> tuple[datetime, str]:
             try:
                 created_at = datetime.fromisoformat(item["created_at"]).astimezone(
-                    timezone.utc
+                    timezone.utc  # noqa: UP017 - datetime.UTC is unavailable on Python 3.10
                 )
             except (TypeError, ValueError):
-                created_at = datetime.min.replace(tzinfo=timezone.utc)
+                created_at = datetime.min.replace(tzinfo=timezone.utc)  # noqa: UP017 - keep Python 3.10 compatibility
             return created_at, item["handoff_id"]
 
         records.sort(key=chronological_key, reverse=True)
