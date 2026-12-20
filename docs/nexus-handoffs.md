@@ -29,3 +29,8 @@ Die Sortierung normalisiert gültige ISO-8601-Zeitstempel vor dem Vergleich nach
 ## Python-Kompatibilität der UTC-Sortierung
 
 Die Sortierung verwendet bewusst `datetime.timezone.utc` statt `datetime.UTC`: Der Alias `datetime.UTC` steht erst ab Python 3.11 zur Verfügung. Die gezielten Ruff-Ausnahmen `UP017` an den beiden UTC-Verwendungen halten die Implementierung mit dem unterstützten Python 3.10 kompatibel; die Zeitzonen-Normalisierung bleibt unverändert.
+
+
+## Nicht blockierendes Öffnen lokaler Handoffs
+
+Handoff-Dateien werden mit `O_NOFOLLOW` und, sofern vom Betriebssystem bereitgestellt, `O_NONBLOCK` geöffnet. Dadurch kann ein manipuliertes FIFO (Named Pipe) den lesenden Dashboard-/Nexus-Prozess nicht beim Öffnen blockieren. Nach dem Öffnen wird weiterhin per `fstat` geprüft, dass das Objekt eine reguläre Datei ist und die 64-KiB-Grenze einhält. Auf POSIX-Systemen deckt `tests/test_handoff_listing.py` diesen Fall mit einer FIFO-Regression ab; Plattformen ohne `os.mkfifo` überspringen ausschließlich diesen plattformspezifischen Test.
