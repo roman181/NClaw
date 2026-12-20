@@ -135,12 +135,13 @@ class HandoffStore:
             raise ValueError("Invalid handoff ID")
         flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
         directory_flags = flags | getattr(os, "O_DIRECTORY", 0)
+        file_flags = flags | getattr(os, "O_NONBLOCK", 0)
         metadata_fd = handoffs_fd = descriptor = None
         try:
             metadata_fd = os.open(self.root / "metadata", directory_flags)
             handoffs_fd = os.open("handoffs", directory_flags, dir_fd=metadata_fd)
             descriptor = os.open(
-                f"handoff-{normalized_id}.json", flags, dir_fd=handoffs_fd
+                f"handoff-{normalized_id}.json", file_flags, dir_fd=handoffs_fd
             )
             info = os.fstat(descriptor)
             if not stat.S_ISREG(info.st_mode) or info.st_size > self.MAX_HANDOFF_BYTES:
