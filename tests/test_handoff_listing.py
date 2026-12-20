@@ -1,5 +1,6 @@
 """Tests for bounded, read-only handoff summaries."""
 import json
+import os
 
 import pytest
 
@@ -127,3 +128,15 @@ def test_list_recent_sorts_timestamps_by_absolute_time(tmp_path):
 
     records = store.list_recent()
     assert [item["handoff_id"] for item in records] == [later, earlier]
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="FIFO files require POSIX")
+def test_load_rejects_fifo_without_blocking(tmp_path):
+    store = HandoffStore(tmp_path / "nclaw")
+    handoff_id = _create(store)
+    path = store.directory / f"handoff-{handoff_id}.json"
+    path.unlink()
+    os.mkfifo(path)
+
+    with pytest.raises(ValueError, match="file is unavailable or unsafe|file type or size"):
+        store.load(handoff_id)
