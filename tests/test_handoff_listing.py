@@ -140,3 +140,13 @@ def test_load_rejects_fifo_without_blocking(tmp_path):
 
     with pytest.raises(ValueError, match="file type or size"):
         store.load(handoff_id)
+
+
+def test_load_rejects_excessively_nested_json(tmp_path):
+    store = HandoffStore(tmp_path / "nclaw")
+    handoff_id = _create(store)
+    path = store.directory / f"handoff-{handoff_id}.json"
+    path.write_text("[" * 2000 + "]" * 2000, encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Malformed handoff JSON"):
+        store.load(handoff_id)
