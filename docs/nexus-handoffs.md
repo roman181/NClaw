@@ -34,3 +34,8 @@ Die Sortierung verwendet bewusst `datetime.timezone.utc` statt `datetime.UTC`: D
 ## Nicht blockierendes Öffnen lokaler Handoffs
 
 Handoff-Dateien werden mit `O_NOFOLLOW` und, sofern vom Betriebssystem bereitgestellt, `O_NONBLOCK` geöffnet. Dadurch kann ein manipuliertes FIFO (Named Pipe) den lesenden Dashboard-/Nexus-Prozess nicht beim Öffnen blockieren. Nach dem Öffnen wird weiterhin per `fstat` geprüft, dass das Objekt eine reguläre Datei ist und die 64-KiB-Grenze einhält. Auf POSIX-Systemen deckt `tests/test_handoff_listing.py` diesen Fall mit einer FIFO-Regression ab; Plattformen ohne `os.mkfifo` überspringen ausschließlich diesen plattformspezifischen Test.
+
+
+## Begrenzung verschachtelter JSON-Strukturen
+
+Auch syntaktisch beschädigte oder extrem tief verschachtelte JSON-Inhalte gelten als nicht vertrauenswürdige Daten. Wenn der Python-JSON-Parser bei der Rekursionstiefe `RecursionError` auslöst, wandelt `HandoffStore.load()` dies in denselben kontrollierten `ValueError`-Fehler wie anderes fehlerhaftes JSON um. Dadurch bricht die schreibgeschützte Übersicht nicht mit einer unbehandelten Rekursionsausnahme ab. Der Regressionstest verwendet einen kleinen, innerhalb des 64-KiB-Dateilimits liegenden verschachtelten JSON-Wert; es wird kein Inhalt ausgeführt oder verändert.
