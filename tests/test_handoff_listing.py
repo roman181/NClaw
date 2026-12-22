@@ -146,7 +146,10 @@ def test_load_rejects_excessively_nested_json(tmp_path):
     store = HandoffStore(tmp_path / "nclaw")
     handoff_id = _create(store)
     path = store.directory / f"handoff-{handoff_id}.json"
-    path.write_text("[" * 2000 + "]" * 2000, encoding="utf-8")
+    # 10,000 levels exceed CPython's JSON decoder recursion limit while
+    # remaining well below the 64-KiB handoff size limit.
+    depth = 10_000
+    path.write_text("[" * depth + "]" * depth, encoding="utf-8")
 
     with pytest.raises(ValueError, match="Malformed handoff JSON"):
         store.load(handoff_id)
