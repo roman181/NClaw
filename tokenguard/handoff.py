@@ -79,7 +79,7 @@ class HandoffStore:
             descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
             with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
                 json.dump(payload, stream, ensure_ascii=False, indent=2)
-                stream.write("\\n")
+                stream.write("\n")
             temporary.replace(target)
         finally:
             if temporary.exists():
@@ -207,7 +207,7 @@ class HandoffStore:
 
         records: list[dict[str, Any]] = []
         for name in names:
-            match = re.fullmatch(r"handoff-([0-9a-f]{32})\\.json", name)
+            match = re.fullmatch(r"handoff-([0-9a-f]{32})\.json", name)
             if match is None:
                 continue
             handoff_id = match.group(1)
