@@ -153,3 +153,37 @@ def test_load_rejects_excessively_nested_json(tmp_path):
 
     with pytest.raises(ValueError, match="Malformed handoff JSON"):
         store.load(handoff_id)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("goal", None),
+        ("goal", 7),
+        ("model", None),
+        ("model", []),
+        ("estimated_tokens", True),
+        ("estimated_tokens", 1.5),
+        ("context_window", False),
+        ("context_window", 1000.5),
+        ("usage_ratio", True),
+        ("usage_ratio", float("nan")),
+        ("usage_ratio", float("inf")),
+        ("usage_ratio", "0.5"),
+    ],
+)
+def test_create_rejects_invalid_input_types_before_writing(tmp_path, field, value):
+    store = HandoffStore(tmp_path / "nclaw")
+    arguments = {
+        "goal": "inspect",
+        "model": "llama3.2",
+        "estimated_tokens": 10,
+        "context_window": 1000,
+        "usage_ratio": 0.01,
+    }
+    arguments[field] = value
+
+    with pytest.raises(ValueError):
+        store.create(**arguments)
+
+    assert not store.directory.exists()
