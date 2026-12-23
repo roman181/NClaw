@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import stat
@@ -31,10 +32,21 @@ class HandoffStore:
 
     def create(self, *, goal: str, model: str, estimated_tokens: int,
                context_window: int, usage_ratio: float) -> Path:
-        if not goal.strip() or not model.strip():
-            raise ValueError("Handoff goal and model must not be empty")
-        if estimated_tokens < 0 or context_window < 1 or not 0 <= usage_ratio <= 10:
-            raise ValueError("Invalid handoff token metrics")
+        if not isinstance(goal, str) or not goal.strip():
+            raise ValueError("Handoff goal must be a non-empty string")
+        if not isinstance(model, str) or not model.strip():
+            raise ValueError("Handoff model must be a non-empty string")
+        if type(estimated_tokens) is not int or estimated_tokens < 0:
+            raise ValueError("Invalid handoff estimated_tokens")
+        if type(context_window) is not int or context_window < 1:
+            raise ValueError("Invalid handoff context_window")
+        if (
+            isinstance(usage_ratio, bool)
+            or not isinstance(usage_ratio, (int, float))
+            or not math.isfinite(usage_ratio)
+            or not 0 <= usage_ratio <= 10
+        ):
+            raise ValueError("Invalid handoff usage_ratio")
         metadata = self.root / "metadata"
         if metadata.is_symlink():
             raise ValueError("Unsafe metadata directory")
@@ -67,7 +79,7 @@ class HandoffStore:
             descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
             with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
                 json.dump(payload, stream, ensure_ascii=False, indent=2)
-                stream.write("\n")
+                stream.write("\\n")
             temporary.replace(target)
         finally:
             if temporary.exists():
@@ -195,7 +207,7 @@ class HandoffStore:
 
         records: list[dict[str, Any]] = []
         for name in names:
-            match = re.fullmatch(r"handoff-([0-9a-f]{32})\.json", name)
+            match = re.fullmatch(r"handoff-([0-9a-f]{32})\\.json", name)
             if match is None:
                 continue
             handoff_id = match.group(1)
