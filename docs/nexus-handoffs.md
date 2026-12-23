@@ -39,3 +39,8 @@ Handoff-Dateien werden mit `O_NOFOLLOW` und, sofern vom Betriebssystem bereitges
 ## Begrenzung verschachtelter JSON-Strukturen
 
 Auch syntaktisch beschädigte oder extrem tief verschachtelte JSON-Inhalte gelten als nicht vertrauenswürdige Daten. Wenn der Python-JSON-Parser bei der Rekursionstiefe `RecursionError` auslöst, wandelt `HandoffStore.load()` dies in denselben kontrollierten `ValueError`-Fehler wie anderes fehlerhaftes JSON um. Dadurch bricht die schreibgeschützte Übersicht nicht mit einer unbehandelten Rekursionsausnahme ab. Der Regressionstest verwendet einen kleinen, innerhalb des 64-KiB-Dateilimits liegenden verschachtelten JSON-Wert; es wird kein Inhalt ausgeführt oder verändert.
+
+
+## Strikte Eingabeprüfung beim Erstellen
+
+`HandoffStore.create()` validiert Eingabetypen vor dem Anlegen des Metadatenverzeichnisses oder einer Datei. Ziel und Modell müssen nichtleere Zeichenketten sein; Tokenzahlen und Kontextfenster müssen echte Ganzzahlen (keine booleschen Werte oder Fließkommazahlen) sein. Die Nutzungsquote muss eine endliche Zahl zwischen 0 und 10 sein. Ungültige Eingaben werden einheitlich mit `ValueError` abgewiesen. So kann `create()` keine Datei schreiben, die anschließend wegen abweichender Feldtypen durch `load()` abgelehnt würde.
