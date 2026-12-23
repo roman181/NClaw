@@ -43,7 +43,7 @@ class HandoffStore:
         if (
             isinstance(usage_ratio, bool)
             or not isinstance(usage_ratio, (int, float))
-            or not math.isfinite(usage_ratio)
+            or (type(usage_ratio) is float and not math.isfinite(usage_ratio))
             or not 0 <= usage_ratio <= 10
         ):
             raise ValueError("Invalid handoff usage_ratio")
