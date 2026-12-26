@@ -76,11 +76,16 @@ class SandmannAgent:
             entries = archive.infolist()
             if len(entries) > MAX_ZIP_FILES:
                 raise ValueError("ZIP enthält zu viele Einträge")
+            seen_paths: set[str] = set()
             for entry in entries:
                 name = entry.filename.replace("\\", "/")
                 member = PurePosixPath(name)
+                normalized_name = member.as_posix()
+                if normalized_name in seen_paths:
+                    raise ValueError("Doppelter ZIP-Pfad erkannt")
+                seen_paths.add(normalized_name)
                 mode = entry.external_attr >> 16
-                if member.is_absolute() or any(part in {"", ".", ".."} for part in member.parts):
+                if not member.parts or member.is_absolute() or any(part in {"", ".", ".."} for part in member.parts):
                     raise ValueError("Unsicherer ZIP-Pfad erkannt")
                 if stat.S_ISLNK(mode):
                     raise ValueError("ZIP-Symlinks werden nicht akzeptiert")
