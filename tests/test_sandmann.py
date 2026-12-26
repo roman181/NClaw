@@ -161,3 +161,16 @@ def test_folder_rejects_symlink(tmp_path):
 
     with pytest.raises(ValueError, match="Unsafe sandbox folder"):
         storage.folder("incoming")
+
+
+def test_zip_duplicate_normalized_paths_are_rejected(tmp_path):
+    source = tmp_path / "duplicate.zip"
+    with zipfile.ZipFile(source, "w") as archive:
+        archive.writestr("docs/readme.txt", "first")
+        with pytest.warns(UserWarning, match="Duplicate name"):
+            archive.writestr("docs//readme.txt", "second")
+    agent = SandmannAgent(LocalSandbox(tmp_path / "data"))
+    imported = agent.import_file(source)
+
+    with pytest.raises(ValueError, match="Doppelter ZIP-Pfad"):
+        agent.inspect(imported["path"])
