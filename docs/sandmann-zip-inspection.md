@@ -1,6 +1,12 @@
-# Sandmann: ZIP-Einträge eindeutig behandeln
+# Sandmann: ZIP-Einträge eindeutig und kanonisch behandeln
 
 Sandmann listet ZIP-Inhalte ausschließlich als nicht vertrauenswürdige Metadaten auf. Archive werden nicht automatisch entpackt oder ausgeführt.
+
+## Pfadvalidierung
+
+ZIP-Mitgliedsnamen werden vor der Pfadnormalisierung geprüft. Leere Pfadkomponenten, wiederholte Trennzeichen, explizite `.`- oder `..`-Segmente, NUL-Zeichen sowie absolute oder laufwerksbezogene Windows-Pfade werden abgewiesen. Ein einzelner abschließender Schrägstrich für einen Verzeichniseintrag bleibt zulässig.
+
+Diese Reihenfolge ist wichtig: `PurePosixPath` entfernt beim Parsen wiederholte Trennzeichen und Punktsegmente. Würden die Rohkomponenten erst danach geprüft, könnten nicht-kanonische Eingaben unbemerkt normalisiert werden.
 
 ## Doppelte Pfade
 
@@ -16,5 +22,7 @@ Die Sandmann-PDF-Verarbeitung verwendet pypdf. Die Mindestversion ist auf `7.2.0
 
 ## Regressionstests
 
-- `tests/test_sandmann.py::test_zip_duplicate_normalized_paths_are_rejected` erstellt ein Archiv mit zwei Namen, die auf denselben normalisierten Pfad abgebildet werden, und erwartet die kontrollierte Zurückweisung. Die Testdaten verwenden unterschiedliche rohe ZIP-Namen; daher wird keine Warnung des ZIP-Schreibers erwartet.
+- `tests/test_sandmann.py::test_zip_duplicate_normalized_paths_are_rejected` prüft kollidierende normalisierte Namen.
+- `tests/test_sandmann.py::test_zip_rejects_noncanonical_or_drive_relative_paths` prüft Punktsegmente, leere Komponenten und Windows-Laufwerkspfade.
+- `tests/test_sandmann.py::test_zip_accepts_explicit_directory_entries` stellt sicher, dass reguläre Verzeichniseinträge mit abschließendem Schrägstrich weiterhin zulässig sind.
 - `tests/test_dependency_security.py` prüft die installierte pypdf-Version und die feste Versionsspanne in `requirements.txt`.
