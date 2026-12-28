@@ -161,3 +161,48 @@ def test_folder_rejects_symlink(tmp_path):
 
     with pytest.raises(ValueError, match="Unsafe sandbox folder"):
         storage.folder("incoming")
+
+
+def test_zip_duplicate_normalized_paths_are_rejected(tmp_path):
+    source = tmp_path / "duplicate.zip"
+    with zipfile.ZipFile(source, "w") as archive:
+        archive.writestr("docs/readme.txt", "first")
+        archive.writestr("docs//readme.txt", "second")
+    agent = SandmannAgent(LocalSandbox(tmp_path / "data"))
+    imported = agent.import_file(source)
+
+    with pytest.raises(ValueError, match="Doppelter ZIP-Pfad"):
+        agent.inspect(imported["path"])
+
+
+@pytest.mark.parametrize(
+    "member_name",
+    [
+        "./docs/readme.txt",
+        "docs/./readme.txt",
+        "docs///readme.txt",
+        "C:/docs/readme.txt",
+        "C:docs/readme.txt",
+        r"docs\..\escape.txt",
+    ],
+)
+def test_zip_rejects_noncanonical_or_drive_relative_paths(tmp_path, member_name):
+    source = tmp_path / "noncanonical.zip"
+    with zipfile.ZipFile(source, "w") as archive:
+        archive.writestr(member_name, "untrusted")
+    agent = SandmannAgent(LocalSandbox(tmp_path / "data"))
+    imported = agent.import_file(source)
+
+    with pytest.raises(ValueError, match="Unsicherer ZIP-Pfad"):
+        agent.inspect(imported["path"])
+
+
+def test_zip_accepts_explicit_directory_entries(tmp_path):
+    source = tmp_path / "directory.zip"
+    with zipfile.ZipFile(source, "w") as archive:
+        archive.writestr("docs/", "")
+        archive.writestr("docs/readme.txt", "Hello")
+    agent = SandmannAgent(LocalSandbox(tmp_path / "data"))
+    imported = agent.import_file(source)
+
+    assert agent.inspect(imported["path"])["archive"]["files"] == ["docs/readme.txt"]

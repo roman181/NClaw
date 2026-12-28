@@ -4,7 +4,7 @@ from __future__ import annotations
 import hashlib
 import stat
 import zipfile
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 from sandbox.storage import LocalSandbox
 
@@ -76,12 +76,28 @@ class SandmannAgent:
             entries = archive.infolist()
             if len(entries) > MAX_ZIP_FILES:
                 raise ValueError("ZIP enthält zu viele Einträge")
+            seen_paths: set[str] = set()
             for entry in entries:
                 name = entry.filename.replace("\\", "/")
-                member = PurePosixPath(name)
-                mode = entry.external_attr >> 16
-                if member.is_absolute() or any(part in {"", ".", ".."} for part in member.parts):
+                # Validate raw components before pathlib collapses repeated separators
+                # or dot segments. A single trailing slash is valid for directory entries.
+                path_name = name[:-1] if entry.is_dir() and name.endswith("/") else name
+                raw_parts = path_name.split("/")
+                if (
+                    not path_name
+                    or "\x00" in name
+                    or any(part in {"", ".", ".."} for part in raw_parts)
+                ):
                     raise ValueError("Unsicherer ZIP-Pfad erkannt")
+                member = PurePosixPath(name)
+                windows_member = PureWindowsPath(name)
+                if member.is_absolute() or windows_member.drive or windows_member.root:
+                    raise ValueError("Unsicherer ZIP-Pfad erkannt")
+                normalized_name = member.as_posix()
+                if normalized_name in seen_paths:
+                    raise ValueError("Doppelter ZIP-Pfad erkannt")
+                seen_paths.add(normalized_name)
+                mode = entry.external_attr >> 16
                 if stat.S_ISLNK(mode):
                     raise ValueError("ZIP-Symlinks werden nicht akzeptiert")
                 if entry.flag_bits & 0x1:
