@@ -183,7 +183,7 @@ def test_zip_duplicate_normalized_paths_are_rejected(tmp_path):
         "docs///readme.txt",
         "C:/docs/readme.txt",
         "C:docs/readme.txt",
-        r"docs\\..\\escape.txt",
+        r"docs\..\escape.txt",
     ],
 )
 def test_zip_rejects_noncanonical_or_drive_relative_paths(tmp_path, member_name):
