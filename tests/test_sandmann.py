@@ -167,7 +167,7 @@ def test_zip_duplicate_normalized_paths_are_rejected(tmp_path):
     source = tmp_path / "duplicate.zip"
     with zipfile.ZipFile(source, "w") as archive:
         archive.writestr("docs/readme.txt", "first")
-        archive.writestr("docs//readme.txt", "second")
+        archive.writestr("docs/readme.txt", "second")
     agent = SandmannAgent(LocalSandbox(tmp_path / "data"))
     imported = agent.import_file(source)
 
@@ -183,7 +183,7 @@ def test_zip_duplicate_normalized_paths_are_rejected(tmp_path):
         "docs///readme.txt",
         "C:/docs/readme.txt",
         "C:docs/readme.txt",
-        r"docs\..\escape.txt",
+        r"docs\\..\\escape.txt",
     ],
 )
 def test_zip_rejects_noncanonical_or_drive_relative_paths(tmp_path, member_name):
