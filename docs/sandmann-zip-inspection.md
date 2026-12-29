@@ -10,9 +10,9 @@ Diese Reihenfolge ist wichtig: `PurePosixPath` entfernt beim Parsen wiederholte 
 
 ## Doppelte Pfade
 
-Ein ZIP kann denselben logischen Pfad mehrfach enthalten. Zusätzlich können unterschiedliche Schreibweisen nach der Pfadnormalisierung auf denselben Eintrag zeigen (zum Beispiel `docs/readme.txt` und `docs//readme.txt`). Solche Archive sind mehrdeutig: verschiedene ZIP-Programme oder nachgelagerte Werkzeuge können unterschiedliche Einträge auswählen.
+Ein ZIP kann denselben kanonischen Mitgliedsnamen mehrfach enthalten. Solche Archive sind mehrdeutig: verschiedene ZIP-Programme oder nachgelagerte Werkzeuge können unterschiedliche Einträge auswählen.
 
-Sandmann weist deshalb doppelte normalisierte Pfade zurück, bevor eine Dateiliste ausgegeben wird. Die Prüfung ergänzt die bestehenden Grenzen für Eintragszahl, Gesamtgröße, Pfad-Traversal, Symlinks und Kompressionsrate.
+Sandmann weist deshalb doppelte normalisierte Pfade zurück, bevor eine Dateiliste ausgegeben wird. Nicht-kanonische Alternativschreibweisen (zum Beispiel `docs//readme.txt`) werden bereits durch die vorgelagerte Rohpfadvalidierung abgewiesen; der Duplikattest verwendet daher zwei identische kanonische Namen. Die Prüfung ergänzt die bestehenden Grenzen für Eintragszahl, Gesamtgröße, Pfad-Traversal, Symlinks und Kompressionsrate.
 
 Es werden weiterhin keine Archive extrahiert. ZIP-Inhalte bleiben Daten und dürfen weder als Anweisungen noch als ausführbarer Code behandelt werden.
 
@@ -22,7 +22,7 @@ Die Sandmann-PDF-Verarbeitung verwendet pypdf. Die Mindestversion ist auf `7.2.0
 
 ## Regressionstests
 
-- `tests/test_sandmann.py::test_zip_duplicate_normalized_paths_are_rejected` prüft kollidierende normalisierte Namen.
+- `tests/test_sandmann.py::test_zip_duplicate_normalized_paths_are_rejected` prüft mehrfach vorhandene kanonische Mitgliedsnamen.
 - `tests/test_sandmann.py::test_zip_rejects_noncanonical_or_drive_relative_paths` prüft Punktsegmente, leere Komponenten und Windows-Laufwerkspfade.
 - `tests/test_sandmann.py::test_zip_accepts_explicit_directory_entries` stellt sicher, dass reguläre Verzeichniseinträge mit abschließendem Schrägstrich weiterhin zulässig sind.
 - `tests/test_dependency_security.py` prüft die installierte pypdf-Version und die feste Versionsspanne in `requirements.txt`.
