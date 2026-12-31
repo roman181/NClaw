@@ -44,3 +44,8 @@ Auch syntaktisch beschädigte oder extrem tief verschachtelte JSON-Inhalte gelte
 ## Strikte Eingabeprüfung beim Erstellen
 
 `HandoffStore.create()` validiert Eingabetypen vor dem Anlegen des Metadatenverzeichnisses oder einer Datei. Ziel und Modell müssen nichtleere Zeichenketten sein; Tokenzahlen und Kontextfenster müssen echte Ganzzahlen (keine booleschen Werte oder Fließkommazahlen) sein. Die Nutzungsquote muss eine endliche Zahl zwischen 0 und 10 sein. Ungültige Eingaben werden einheitlich mit `ValueError` abgewiesen. So kann `create()` keine Datei schreiben, die anschließend wegen abweichender Feldtypen durch `load()` abgelehnt würde.
+
+
+## Dashboard-Leseendpunkt
+
+Das lokale Dashboard stellt GET /api/handoffs als reine Leseansicht bereit. Der Endpunkt nutzt HandoffStore.list_recent(limit=20) und liefert höchstens 20 validierte, datensparsame Zusammenfassungen. Das Feld goal und andere Aufgabeninhalte werden nicht ausgegeben. Ein unsicherer oder nicht verfügbarer Handoff-Speicher führt zu HTTP 503 mit einer generischen Fehlermeldung; lokale Pfad- oder Dateidetails werden nicht offengelegt. Der Endpunkt startet keine Agenten, setzt keine Aufgaben fort und bietet keine Schreib- oder Freigabeaktion an. Die bestehenden Loopback- und Host-Header-Prüfungen des Dashboards gelten unverändert.
