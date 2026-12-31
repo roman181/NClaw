@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+
+import pytest
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
@@ -468,3 +470,57 @@ def test_dashboard_rejects_cross_origin_simple_post(tmp_path: Path, monkeypatch)
         server.server_close()
         worker.join(timeout=3)
 
+
+
+def test_dashboard_handoff_endpoint_is_read_only_and_hides_task_content(tmp_path: Path, monkeypatch):
+    from tokenguard.handoff import HandoffStore
+
+    handoffs = HandoffStore(tmp_path / "nclaw")
+    path = handoffs.create(
+        goal="private task text must not be exposed",
+        model="llama3.2",
+        estimated_tokens=920,
+        context_window=1000,
+        usage_ratio=0.92,
+    )
+    monkeypatch.setattr(dashboard_server, "HANDOFFS", handoffs)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), dashboard_server.DashboardHandler)
+    worker = Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    try:
+        with urlopen(f"http://127.0.0.1:{server.server_port}/api/handoffs", timeout=3) as response:
+            payload = json.loads(response.read())
+            assert response.status == 200
+            assert len(payload["handoffs"]) == 1
+            item = payload["handoffs"][0]
+            assert item["handoff_id"] == path.stem.removeprefix("handoff-")
+            assert item["validation_status"] == "valid"
+            assert item["model"] == "llama3.2"
+            assert "goal" not in item
+            assert "private task text" not in json.dumps(payload)
+        assert handoffs.load(item["handoff_id"])["status"] == "waiting_for_manual_resume"
+    finally:
+        server.shutdown()
+        server.server_close()
+        worker.join(timeout=3)
+
+
+def test_dashboard_handoff_endpoint_returns_unavailable_for_unsafe_store(monkeypatch):
+    class UnsafeStore:
+        def list_recent(self, limit=20):
+            raise ValueError("unsafe path details must not leak")
+
+    monkeypatch.setattr(dashboard_server, "HANDOFFS", UnsafeStore())
+    server = ThreadingHTTPServer(("127.0.0.1", 0), dashboard_server.DashboardHandler)
+    worker = Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    try:
+        with pytest.raises(HTTPError) as error:
+            urlopen(f"http://127.0.0.1:{server.server_port}/api/handoffs", timeout=3)
+        assert error.value.code == 503
+        body = json.loads(error.value.read())
+        assert body == {"error": "Local handoff store is unavailable or unsafe"}
+    finally:
+        server.shutdown()
+        server.server_close()
+        worker.join(timeout=3)
