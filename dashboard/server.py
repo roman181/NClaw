@@ -23,11 +23,13 @@ from core.approval_manager import ApprovalManager
 from models.llama import LlamaModel
 from models.ollama import OllamaClient, OllamaError
 from tasks.store import STATUSES, TaskStore
+from tokenguard.handoff import HandoffStore
 
 HOST = "127.0.0.1"
 PORT = int(os.getenv("NCLAW_DASHBOARD_PORT", "8765"))
 WEB_ROOT = Path(__file__).resolve().parent / "static"
 STORE = TaskStore()
+HANDOFFS = HandoffStore(Path(os.getenv("NCLAW_DATA_DIR", "~/.nclaw")).expanduser())
 
 
 def _validate_task_payload(payload: dict[str, object]) -> tuple[str, str, int]:
@@ -321,6 +323,14 @@ class DashboardHandler(BaseHTTPRequestHandler):
         if self._reject_untrusted_request():
             return
         path = urlparse(self.path).path
+        if path == "/api/handoffs":
+            try:
+                handoffs = HANDOFFS.list_recent(limit=20)
+            except ValueError:
+                self._json(503, {"error": "Local handoff store is unavailable or unsafe"})
+                return
+            self._json(200, {"handoffs": handoffs})
+            return
         if path == "/api/status":
             tasks = STORE.list(limit=200)
             self._json(200, {
