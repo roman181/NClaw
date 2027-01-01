@@ -2,13 +2,13 @@
 from __future__ import annotations
 
 import json
-
-import pytest
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
+
+import pytest
 
 import dashboard.server as dashboard_server
 from tasks.store import TaskStore
