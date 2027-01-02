@@ -189,6 +189,7 @@ def test_create_rejects_invalid_input_types_before_writing(tmp_path, field, valu
 
     assert not store.directory.exists()
 
+
 @pytest.mark.parametrize(
     ("goal", "model", "message"),
     [
