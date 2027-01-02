@@ -188,3 +188,24 @@ def test_create_rejects_invalid_input_types_before_writing(tmp_path, field, valu
         store.create(**arguments)
 
     assert not store.directory.exists()
+
+@pytest.mark.parametrize(
+    ("goal", "model", "message"),
+    [
+        ("\\n" * 16_384, "\\n" * 16_384, "64-KiB size limit"),
+        ("\\ud800", "llama3.2", "valid UTF-8"),
+    ],
+)
+def test_create_rejects_payloads_that_cannot_be_loaded(tmp_path, goal, model, message):
+    store = HandoffStore(tmp_path / "nclaw")
+
+    with pytest.raises(ValueError, match=message):
+        store.create(
+            goal=goal,
+            model=model,
+            estimated_tokens=10,
+            context_window=1000,
+            usage_ratio=0.01,
+        )
+
+    assert not store.directory.exists()
