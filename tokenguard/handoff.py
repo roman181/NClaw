@@ -47,15 +47,6 @@ class HandoffStore:
             or not 0 <= usage_ratio <= 10
         ):
             raise ValueError("Invalid handoff usage_ratio")
-        metadata = self.root / "metadata"
-        if metadata.is_symlink():
-            raise ValueError("Unsafe metadata directory")
-        metadata.mkdir(parents=True, exist_ok=True, mode=0o700)
-        if self.directory.is_symlink():
-            raise ValueError("Unsafe handoff directory")
-        self.directory.mkdir(mode=0o700, exist_ok=True)
-        if not self.directory.resolve().is_relative_to(self.root):
-            raise ValueError("Handoff directory escaped local data root")
         handoff_id = uuid.uuid4().hex
         payload = {
             "schema_version": 1,
@@ -73,13 +64,30 @@ class HandoffStore:
                 "No model switch or external upload was performed.",
             ],
         }
+        try:
+            serialized = (
+                json.dumps(payload, ensure_ascii=False, indent=2) + "\\n"
+            ).encode("utf-8")
+        except UnicodeEncodeError as exc:
+            raise ValueError("Handoff content must be valid UTF-8") from exc
+        if len(serialized) > self.MAX_HANDOFF_BYTES:
+            raise ValueError("Handoff content exceeds the 64-KiB size limit")
+
+        metadata = self.root / "metadata"
+        if metadata.is_symlink():
+            raise ValueError("Unsafe metadata directory")
+        metadata.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if self.directory.is_symlink():
+            raise ValueError("Unsafe handoff directory")
+        self.directory.mkdir(mode=0o700, exist_ok=True)
+        if not self.directory.resolve().is_relative_to(self.root):
+            raise ValueError("Handoff directory escaped local data root")
         target = self.directory / f"handoff-{handoff_id}.json"
         temporary = self.directory / f".{handoff_id}.tmp"
         try:
             descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-            with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
-                json.dump(payload, stream, ensure_ascii=False, indent=2)
-                stream.write("\n")
+            with os.fdopen(descriptor, "wb") as stream:
+                stream.write(serialized)
             temporary.replace(target)
         finally:
             if temporary.exists():
