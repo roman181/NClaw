@@ -32,10 +32,10 @@ class HandoffStore:
 
     def create(self, *, goal: str, model: str, estimated_tokens: int,
                context_window: int, usage_ratio: float) -> Path:
-        if not isinstance(goal, str) or not goal.strip():
-            raise ValueError("Handoff goal must be a non-empty string")
-        if not isinstance(model, str) or not model.strip():
-            raise ValueError("Handoff model must be a non-empty string")
+        if not isinstance(goal, str) or not goal.strip() or len(goal) > 16_384:
+            raise ValueError("Handoff goal must contain 1 to 16384 characters")
+        if not isinstance(model, str) or not model.strip() or len(model) > 16_384:
+            raise ValueError("Handoff model must contain 1 to 16384 characters")
         if type(estimated_tokens) is not int or estimated_tokens < 0:
             raise ValueError("Invalid handoff estimated_tokens")
         if type(context_window) is not int or context_window < 1:
