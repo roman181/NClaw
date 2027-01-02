@@ -192,8 +192,8 @@ def test_create_rejects_invalid_input_types_before_writing(tmp_path, field, valu
 @pytest.mark.parametrize(
     ("goal", "model", "message"),
     [
-        ("\\n" * 16_384, "\\n" * 16_384, "64-KiB size limit"),
-        ("\\ud800", "llama3.2", "valid UTF-8"),
+        ("\n" * 16_384, "\\n" * 16_384, "64-KiB size limit"),
+        ("\ud800", "llama3.2", "valid UTF-8"),
     ],
 )
 def test_create_rejects_payloads_that_cannot_be_loaded(tmp_path, goal, model, message):
