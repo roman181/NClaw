@@ -66,7 +66,7 @@ class HandoffStore:
         }
         try:
             serialized = (
-                json.dumps(payload, ensure_ascii=False, indent=2) + "\\n"
+                json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
             ).encode("utf-8")
         except UnicodeEncodeError as exc:
             raise ValueError("Handoff content must be valid UTF-8") from exc
