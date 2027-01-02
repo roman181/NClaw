@@ -49,3 +49,7 @@ Auch syntaktisch beschädigte oder extrem tief verschachtelte JSON-Inhalte gelte
 ## Dashboard-Leseendpunkt
 
 Das lokale Dashboard stellt GET /api/handoffs als reine Leseansicht bereit. Der Endpunkt nutzt HandoffStore.list_recent(limit=20) und liefert höchstens 20 validierte, datensparsame Zusammenfassungen. Das Feld goal und andere Aufgabeninhalte werden nicht ausgegeben. Ein unsicherer oder nicht verfügbarer Handoff-Speicher führt zu HTTP 503 mit einer generischen Fehlermeldung; lokale Pfad- oder Dateidetails werden nicht offengelegt. Der Endpunkt startet keine Agenten, setzt keine Aufgaben fort und bietet keine Schreib- oder Freigabeaktion an. Die bestehenden Loopback- und Host-Header-Prüfungen des Dashboards gelten unverändert.
+
+## Größenprüfung vor dem Schreiben
+
+`HandoffStore.create()` serialisiert den vollständigen Datensatz vor dem Anlegen des Metadatenverzeichnisses und prüft die tatsächliche UTF-8-Bytegröße gegen das 64-KiB-Limit, das auch beim Laden gilt. Nicht darstellbare UTF-8-Zeichen und zu große serialisierte Inhalte werden mit `ValueError` abgewiesen. Dadurch kann das Erstellen keinen Handoff hinterlassen, den `load()` wegen seiner Dateigrößen- oder UTF-8-Grenze anschließend nicht lesen könnte. Bei ungültiger Eingabe wird kein Verzeichnis und keine temporäre Datei angelegt.
